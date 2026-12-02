@@ -27,7 +27,8 @@ c24="$(git rev-list --all --count --since="@${since_epoch_24h}")"
 c7="$(git rev-list --all --count --since="@${since_epoch_7d}")"
 c30="$(git rev-list --all --count --since="@${since_epoch_30d}")"
 ctotal="$(git rev-list --all --count)"
-last_commit_ts="$(git log -1 --format=%ct origin/HEAD 2>/dev/null || git log -1 --format=%ct)"
+default_branch="$(gh api "$API" --jq .default_branch)"
+last_commit_ts="$(git log -1 --format=%ct "origin/${default_branch}" 2>/dev/null || git log -1 --format=%ct)"
 days_since_push=$(( ( $(date +%s) - last_commit_ts ) / 86400 ))
 
 # churn over last 30 days
@@ -38,7 +39,6 @@ churn="$(git log --all --since="@${since_epoch_30d}" --numstat --pretty=tformat:
 files_json="$(git ls-files | while read -r f; do printf '{"path":"%s","lines":%d}\n' "$f" "$(wc -l < "$f")"; done | jq -s '.')"
 
 # ---- local branches -----------------------------------------------------
-default_branch="$(gh api "$API" --jq .default_branch)"
 local_branches="$(git for-each-ref --format='%(refname:short)|%(upstream:short)|%(upstream:track)|%(objectname:short)' refs/heads \
   | jq -R -s 'split("\n") | map(select(length>0) | split("|") | {name:.[0], upstream:.[1], track:.[2], sha:.[3]})')"
 merged_remote="$(git branch -r --merged "origin/${default_branch}" | sed 's/^ *//' | { grep -v -e "origin/${default_branch}$" -e HEAD || true; } | jq -R -s 'split("\n")|map(select(length>0))')"
