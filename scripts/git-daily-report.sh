@@ -48,7 +48,7 @@ stashes="$(git stash list | wc -l | tr -d ' ')"
 tags="$(git tag -l | jq -R -s 'split("\n")|map(select(length>0))')"
 
 # ---- GitHub -------------------------------------------------------------
-repo_meta="$(gh api "$API" --jq '{name,full_name,private,visibility,default_branch,created_at,updated_at,pushed_at,size,open_issues_count,forks_count,stargazers_count,watchers_count,has_issues,archived}')"
+repo_meta="$(gh api "$API" --jq '{name,full_name,private,visibility,default_branch,created_at,updated_at,pushed_at,size,open_issues_count,forks_count,stargazers_count,watchers_count,has_issues,archived,description,topics,license:(.license.spdx_id // null),delete_branch_on_merge,allow_squash_merge,allow_merge_commit,allow_rebase_merge,allow_auto_merge,security:(.security_and_analysis // {} | with_entries(.value = .value.status))}')"
 prs="$(gh api "${API}/pulls?state=all&per_page=100" --jq '[.[] | {number,title,state,draft,user:.user.login,head:.head.ref,base:.base.ref,created_at,updated_at,merged_at,closed_at,html_url}]')"
 issues="$(gh api "${API}/issues?state=all&per_page=100" --jq '[.[] | select(.pull_request==null) | {number,title,state,created_at,closed_at,html_url}]')"
 remote_branches="$(gh api "${API}/branches?per_page=100" --jq '[.[] | {name, protected, sha:.commit.sha[0:7]}]')"
@@ -57,7 +57,10 @@ runs="$(gh api "${API}/actions/runs?per_page=20" --jq '{total:.total_count, item
 contributors="$(gh api "${API}/contributors" --jq '[.[] | {login, contributions}]')"
 releases="$(gh api "${API}/releases" --jq 'length')"
 protection_raw="$(gh api "${API}/branches/${default_branch}/protection" 2>/dev/null || true)"
-protection="$(printf '%s' "${protection_raw:-{\}}" | jq -c 'if (type!="object") or has("status") or (length==0) then {protected:false} else . + {protected:true} end')"
+rules_raw="$(gh api "${API}/rules/branches/${default_branch}" 2>/dev/null || true)"   # rules in effect from active rulesets
+classic_json="$(printf '%s' "${protection_raw:-{\}}" | jq -c 'if (type!="object") or has("status") or (length==0) then {} else . end')"
+rules_json="$(printf '%s' "${rules_raw:-[]}" | jq -c 'if type=="array" then [.[].type] else [] end')"
+protection="$(jq -c -n --argjson p "$classic_json" --argjson r "$rules_json" '$p + {rules:$r, classic:(($p|length)>0), protected:((($p|length)>0) or (($r|length)>0))}')"
 dependabot="$(gh api "${API}/dependabot/alerts?per_page=1" >/dev/null 2>&1 && echo '"enabled"' || echo '"disabled_or_no_access"')"
 views="$(gh api "${API}/traffic/views" 2>/dev/null || echo '{"count":0,"uniques":0,"views":[]}')"
 clones="$(gh api "${API}/traffic/clones" 2>/dev/null || echo '{"count":0,"uniques":0,"clones":[]}')"

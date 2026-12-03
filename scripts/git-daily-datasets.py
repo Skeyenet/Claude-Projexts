@@ -44,6 +44,10 @@ write("summary", [{
     "contributors": len(r["contributors"]), "stars": m["stargazers_count"], "forks": m["forks_count"],
     "clones_14d": clones["count"], "cloners_14d": clones["uniques"], "views_14d": views["count"], "visitors_14d": views["uniques"],
     "tracked_files": len(r["files"]), "lines_of_code": loc, "visibility": m["visibility"],
+    "secret_scanning": (m.get("security") or {}).get("secret_scanning", "unknown"),
+    "push_protection": (m.get("security") or {}).get("secret_scanning_push_protection", "unknown"),
+    "dependabot_security_updates": (m.get("security") or {}).get("dependabot_security_updates", "unknown"),
+    "delete_branch_on_merge": m.get("delete_branch_on_merge"), "license": m.get("license"),
     "dirty_files_local": r["working_tree"]["dirty_files"], "stashes_local": r["working_tree"]["stashes"],
 }])
 
@@ -92,21 +96,28 @@ write("contributors", r["contributors"])
 # ---- health scorecard --------------------------------------------------------------
 H = []
 def add(control, status, finding, action): H.append({"control": control, "status": status, "finding": finding, "action": action})
+rules_in_effect = (r["security"]["protection"] or {}).get("rules") or []
 add("Branch protection", "ok" if f["default_branch_protected"] else "critical",
-    f'{r["default_branch"]} is {"protected" if f["default_branch_protected"] else "unprotected: direct pushes and force-pushes allowed"}',
-    "" if f["default_branch_protected"] else f'Protect {r["default_branch"]}: require PR, block force-push')
+    f'{r["default_branch"]} is {("protected by rules: " + ", ".join(rules_in_effect)) if rules_in_effect else ("protected (classic)" if f["default_branch_protected"] else "unprotected: no ruleset, no classic protection; direct pushes, force-pushes and deletion allowed")}',
+    "" if f["default_branch_protected"] else f'Add a ruleset on {r["default_branch"]}: require PR, block force-push, restrict deletion')
 add("Continuous integration", "ok" if f["has_ci"] else "critical",
     f'{r["ci"]["workflows"]["total"]} workflow(s), {r["ci"]["runs"]["total"]} run(s)',
     "" if f["has_ci"] else "Add a GitHub Actions workflow (lint + build on PR)")
-add("Dependency alerts", "ok" if r["security"]["dependabot"] == "enabled" else "warn",
-    "Dependabot " + ("enabled" if r["security"]["dependabot"] == "enabled" else "disabled or not readable"),
-    "" if r["security"]["dependabot"] == "enabled" else "Enable Dependabot alerts in Settings, Security")
+sec = m.get("security") or {}
+dep_ok = sec.get("dependabot_security_updates") == "enabled"
+add("Dependency alerts", "ok" if dep_ok else "warn",
+    "Dependabot security updates " + (sec.get("dependabot_security_updates") or "unknown"),
+    "" if dep_ok else "Enable Dependabot alerts and security updates in Settings, Code security")
+pp_ok = sec.get("secret_scanning_push_protection") == "enabled" and sec.get("secret_scanning") == "enabled"
+add("Secret scanning", "ok" if pp_ok else "critical",
+    f'secret scanning {sec.get("secret_scanning", "unknown")}, push protection {sec.get("secret_scanning_push_protection", "unknown")}, non-provider patterns {sec.get("secret_scanning_non_provider_patterns", "unknown")}',
+    "" if pp_ok else "Enable secret scanning and push protection in Settings, Code security")
 add("Commit velocity", "ok" if v["days_since_last_push"] <= 30 else "warn",
     f'{v["days_since_last_push"]} days since last push; {v["last_30d"]} commits in 30 days',
     "" if v["days_since_last_push"] <= 30 else "Repository is dormant: decide to resume, archive, or mark as prototype")
-add("Branch hygiene", "ok" if f["stale_merged_branches"] == 0 else "warn",
-    f'{f["stale_merged_branches"]} merged branch(es) not deleted; {len(r["branches"]["unmerged"])} unmerged',
-    "" if f["stale_merged_branches"] == 0 else "Delete merged branches; enable auto-delete head branches")
+add("Branch hygiene", "ok" if (f["stale_merged_branches"] == 0 and m.get("delete_branch_on_merge")) else "warn",
+    f'{f["stale_merged_branches"]} merged branch(es) not deleted; {len(r["branches"]["unmerged"])} unmerged; auto-delete head branches {"on" if m.get("delete_branch_on_merge") else "off"}',
+    "" if (f["stale_merged_branches"] == 0 and m.get("delete_branch_on_merge")) else "Delete merged branches; turn on 'Automatically delete head branches' in Settings, General")
 add("Pull requests", "ok" if f["pr_open"] == 0 else "warn", f'{f["pr_open"]} open, {f["pr_merged"]} merged all-time', "" if f["pr_open"] == 0 else "Review open PRs")
 add("Issues", "ok" if f["issues_open"] == 0 else "warn", f'{f["issues_open"]} open', "")
 add("Releases and tags", "ok" if (r["releases"] or r["tags"]) else "warn", f'{r["releases"]} releases, {len(r["tags"])} tags',
