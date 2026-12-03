@@ -1,0 +1,27 @@
+# Dependencies and build output (only relevant if a preview shell is ever added)
+node_modules/
+dist/
+.vite/
+
+# Secrets and local configuration: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+
+# Claude Code per-machine files (the committed .claude/settings.json is shared; these are not)
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
+# Python bytecode from scripts/
+__pycache__/
+*.pyc
+
+# OS noise
+.DS_Store
+Thumbs.db

@@ -1,0 +1,84 @@
+name: Sentinel
+
+# Hourly critical-only watch for this repository.
+# Runs scripts/git-sentinel.py against the previous run's state (kept in the
+# Actions cache), opens one issue per new critical finding (label
+# sentinel-critical) and fails the run so GitHub notifies the owner. Quiet runs
+# leave nothing but a job summary. Scheduled workflows run only from the default
+# branch, so this is dormant until the file is on main.
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  actions: read
+
+concurrency:
+  group: sentinel
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: Critical-only watch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install esbuild for the parse check
+        run: npm install -g esbuild@0.25
+
+      - name: Restore the previous run's state
+        uses: actions/cache/restore@v4
+        with:
+          path: .sentinel-state
+          key: sentinel-state-${{ github.run_id }}
+          restore-keys: |
+            sentinel-state-
+
+      - name: Run the sentinel
+        id: run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p .sentinel-state
+          state_arg=""
+          if [ -f .sentinel-state/state.json ]; then state_arg="--state .sentinel-state/state.json"; fi
+          python3 scripts/git-sentinel.py --repo . $state_arg --out-state .sentinel-state/state.next.json --primary stillwater.jsx > result.json
+          mv .sentinel-state/state.next.json .sentinel-state/state.json
+          echo "critical=$(jq '.critical | length' result.json)" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Sentinel"
+            jq -r '"- checked_at: \(.checked_at)\n- checks: \(.checks_run | length)\n- critical: \(.critical | length)\n- warnings held for the daily report: \(.warnings | length)\n- errors: \(.errors | length)\n- new commits scanned: \(.new_commits_scanned)"' result.json
+            jq -r 'if (.warnings | length) > 0 then "\n### Warnings\n" + ([.warnings[] | "- \(.code): \(.title)"] | join("\n")) else "" end' result.json
+            jq -r 'if (.limitations | length) > 0 then "\n### Cannot see\n" + ([.limitations[] | "- \(.)"] | join("\n")) else "" end' result.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save state for the next run
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .sentinel-state
+          key: sentinel-state-${{ github.run_id }}
+
+      - name: Open one issue per new critical finding
+        if: steps.run.outcome == 'success' && steps.run.outputs.critical != '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: scripts/sentinel-alert.sh result.json
+
+      - name: Fail the run on critical findings
+        if: steps.run.outcome == 'success' && steps.run.outputs.critical != '0'
+        run: |
+          jq -r '.critical[] | "CRITICAL \(.code): \(.title). \(.detail)"' result.json
+          exit 1
