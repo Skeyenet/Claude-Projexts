@@ -68,8 +68,18 @@ recent7 = [c for c in commits if (today - dt.date.fromisoformat(c["date"])).days
 fp = git("rev-list", "--first-parent", f"origin/{default_branch}").split()
 merges = set(git("rev-list", "--merges", f"origin/{default_branch}").split())
 root = git("rev-list", "--max-parents=0", f"origin/{default_branch}").split()
-direct = [c for c in fp if c not in merges and c not in root]
-via_pr = [c for c in fp if c in merges]
+# a squash or rebase merge lands as a plain commit, so match first-parent commits to merged PRs
+# by merge_commit_sha, or by the "(#N)" suffix GitHub adds to squash subjects when the collector predates that field
+merged_prs = [p for p in R["pull_requests"] if p.get("merged_at")]
+pr_shas = {p["merge_commit_sha"] for p in merged_prs if p.get("merge_commit_sha")}
+pr_numbers = {str(p["number"]) for p in merged_prs}
+def landed_via_pr(sha):
+    if sha in merges or sha in pr_shas:
+        return True
+    m = re.search(r"\(#(\d+)\)\s*$", git("show", "-s", "--format=%s", sha).strip())
+    return bool(m and m.group(1) in pr_numbers)
+direct = [c for c in fp if c not in root and not landed_via_pr(c)]
+via_pr = [c for c in fp if c not in root and landed_via_pr(c)]
 direct_short = [git("show", "-s", "--format=%h %s", c).strip() for c in direct]
 
 # ------------------------------------------------------------------ dimension scores
