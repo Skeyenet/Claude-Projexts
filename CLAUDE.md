@@ -89,8 +89,8 @@ A mobile app prototype (max-width 390px) that helps users batch and schedule the
 
 ## Git Branches
 
-+- `main` — the default branch. A ruleset requires a pull request, blocks force-pushes and deletion.
-+- Work happens on short-lived `claude/<topic>` branches, squash-merged through a PR and deleted automatically.
+- `main` — the default branch. A ruleset requires a pull request, blocks force-pushes and deletion.
+- Work happens on short-lived `claude/<topic>` branches, squash-merged through a PR and deleted automatically.
 
 ## Working on This Repo
 
@@ -99,6 +99,6 @@ When making changes to `stillwater.jsx`:
 2. New data/mock content goes as module-level constants before the component
 3. New views should follow the tab-conditional pattern and add a nav item to the bottom nav array
 4. Maintain the color palette — use existing CSS custom properties rather than raw hex values in new code
-+5. Develop on a `claude/<topic>` branch, push with `git push -u origin <branch>`, and open a pull request; never push to `main`
-+6. Before pushing: `npx esbuild stillwater.jsx --loader:.jsx=jsx --log-level=error >/dev/null`, `python3 -m py_compile scripts/*.py`, `bash -n scripts/*.sh`
-+7. Commit subjects imperative and under 72 characters; one concern per commit, under 400 changed lines
+5. Develop on a `claude/<topic>` branch, push with `git push -u origin <branch>`, and open a pull request; never push to `main`
+6. Before pushing: `npx esbuild stillwater.jsx --loader:.jsx=jsx --log-level=error >/dev/null`, `python3 -m py_compile scripts/*.py`, `bash -n scripts/*.sh`
+7. Commit subjects imperative and under 72 characters; one concern per commit, under 400 changed lines
