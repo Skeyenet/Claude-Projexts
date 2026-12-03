@@ -49,7 +49,7 @@ tags="$(git tag -l | jq -R -s 'split("\n")|map(select(length>0))')"
 
 # ---- GitHub -------------------------------------------------------------
 repo_meta="$(gh api "$API" --jq '{name,full_name,private,visibility,default_branch,created_at,updated_at,pushed_at,size,open_issues_count,forks_count,stargazers_count,watchers_count,has_issues,archived,description,topics,license:(.license.spdx_id // null),delete_branch_on_merge,allow_squash_merge,allow_merge_commit,allow_rebase_merge,allow_auto_merge,security:(.security_and_analysis // {} | with_entries(.value = .value.status))}')"
-prs="$(gh api "${API}/pulls?state=all&per_page=100" --jq '[.[] | {number,title,state,draft,user:.user.login,head:.head.ref,base:.base.ref,created_at,updated_at,merged_at,closed_at,html_url}]')"
+prs="$(gh api "${API}/pulls?state=all&per_page=100" --jq '[.[] | {number,title,state,draft,user:.user.login,head:.head.ref,base:.base.ref,created_at,updated_at,merged_at,closed_at,merge_commit_sha,html_url}]')"
 issues="$(gh api "${API}/issues?state=all&per_page=100" --jq '[.[] | select(.pull_request==null) | {number,title,state,created_at,closed_at,html_url}]')"
 remote_branches="$(gh api "${API}/branches?per_page=100" --jq '[.[] | {name, protected, sha:.commit.sha[0:7]}]')"
 workflows="$(gh api "${API}/actions/workflows" --jq '{total:.total_count, items:[.workflows[]|{name,path,state}]}')"
