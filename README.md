@@ -15,6 +15,8 @@ Stillwater is a mobile-first React prototype (390px wide, single file) for a min
 | `scripts/git-coach.py` | Scores Git and Claude Code practice on a seven-dimension rubric and emits the coaching brief. |
 | `scripts/git-sentinel.py` | Hourly critical-only watch: history rewrites, protection or security features removed, secrets or sensitive files committed, unknown authors, parse failures. |
 | `.github/workflows/ci.yml` | On every push and pull request: secret scan, JSX parse check, script syntax check. |
+| `.github/workflows/sentinel.yml` | Hourly critical-only watch on the default branch: runs the sentinel, opens an issue labelled `sentinel-critical` per new finding, fails the run. |
+| `scripts/sentinel-alert.sh` | Issue-opening step used by the sentinel workflow. Withholds details for secret findings because the repository is public. |
 
 ## Run it
 
@@ -23,6 +25,10 @@ There is intentionally no build. Drop `stillwater.jsx` into a Vite React app as 
 ```bash
 npx -y esbuild stillwater.jsx --log-level=error > /dev/null && echo PARSE_OK
 ```
+
+## Watching
+
+Two layers. Every push and pull request runs `ci.yml` (secret scan, parse check, script syntax). Every hour on the default branch, `sentinel.yml` runs `scripts/git-sentinel.py` against the previous hour's state and reports only what is critical: history rewrites, protection or ruleset removed, security features turned off, secrets or sensitive files, unknown authors, a default branch that no longer parses. A critical finding opens one issue and fails the run; a quiet run writes a job summary and nothing else. The daily report runs the same script with the owner's access, which also sees security settings the workflow token cannot.
 
 ## Working rules
 
