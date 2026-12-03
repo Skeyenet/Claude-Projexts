@@ -94,8 +94,14 @@ sec_flat = {k: (v or {}).get("status") for k, v in sec.items()} if sec else {}
 checks.append("visibility and default branch unchanged")
 if meta and not first_run:
     if prev.get("visibility") and visibility and prev["visibility"] != visibility:
-        finding(critical, "VISIBILITY_CHANGED", f"Repository visibility changed to {visibility}",
-                f"Was {prev['visibility']}, now {visibility}. If this was not you, your account or token may be compromised.", f"{prev['visibility']} -> {visibility}")
+        if visibility == "public":
+            finding(critical, "VISIBILITY_CHANGED", "Repository is now public",
+                    f"Was {prev['visibility']}, now public: the whole history is readable by anyone. If this was not you, your account or token may be compromised.",
+                    f"{prev['visibility']} -> {visibility}")
+        else:
+            finding(warnings, "VISIBILITY_NARROWED", f"Repository visibility changed to {visibility}",
+                    f"Was {prev['visibility']}, now {visibility}. Exposure went down, not up; confirm you made this change.",
+                    f"{prev['visibility']} -> {visibility}")
     if prev.get("default_branch") and prev["default_branch"] != default_branch:
         finding(critical, "DEFAULT_BRANCH_CHANGED", f"Default branch changed to {default_branch}",
                 f"Was {prev['default_branch']}.", f"{prev['default_branch']} -> {default_branch}")
