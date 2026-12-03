@@ -62,8 +62,11 @@ classic_json="$(printf '%s' "${protection_raw:-{\}}" | jq -c 'if (type!="object"
 rules_json="$(printf '%s' "${rules_raw:-[]}" | jq -c 'if type=="array" then [.[].type] else [] end')"
 protection="$(jq -c -n --argjson p "$classic_json" --argjson r "$rules_json" '$p + {rules:$r, classic:(($p|length)>0), protected:((($p|length)>0) or (($r|length)>0))}')"
 dependabot="$(gh api "${API}/dependabot/alerts?per_page=1" >/dev/null 2>&1 && echo '"enabled"' || echo '"disabled_or_no_access"')"
-views="$(gh api "${API}/traffic/views" 2>/dev/null || echo '{"count":0,"uniques":0,"views":[]}')"
-clones="$(gh api "${API}/traffic/clones" 2>/dev/null || echo '{"count":0,"uniques":0,"clones":[]}')"
+# Traffic needs push access; a workflow token gets 403, so fall back to nulls (not zeros) when the payload has no count.
+views="$(gh api "${API}/traffic/views" 2>/dev/null || true)"
+echo "$views" | jq -e '.count' >/dev/null 2>&1 || views='{"count":null,"uniques":null,"views":[],"available":false}'
+clones="$(gh api "${API}/traffic/clones" 2>/dev/null || true)"
+echo "$clones" | jq -e '.count' >/dev/null 2>&1 || clones='{"count":null,"uniques":null,"clones":[],"available":false}'
 events="$(gh api "${API}/events?per_page=30" --jq '[.[] | {type, actor:.actor.login, created_at, ref:.payload.ref, action:.payload.action}]' 2>/dev/null || echo '[]')"
 
 # ---- health flags ----------------------------------------------------------

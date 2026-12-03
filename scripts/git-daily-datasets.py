@@ -42,7 +42,7 @@ write("summary", [{
     "default_branch_protected": f["default_branch_protected"], "dependabot": r["security"]["dependabot"],
     "releases": r["releases"], "tags": len(r["tags"]),
     "contributors": len(r["contributors"]), "stars": m["stargazers_count"], "forks": m["forks_count"],
-    "clones_14d": clones["count"], "cloners_14d": clones["uniques"], "views_14d": views["count"], "visitors_14d": views["uniques"],
+    "clones_14d": clones.get("count"), "cloners_14d": clones.get("uniques"), "views_14d": views.get("count"), "visitors_14d": views.get("uniques"),
     "tracked_files": len(r["files"]), "lines_of_code": loc, "visibility": m["visibility"],
     "secret_scanning": (m.get("security") or {}).get("secret_scanning", "unknown"),
     "push_protection": (m.get("security") or {}).get("secret_scanning_push_protection", "unknown"),
@@ -104,14 +104,19 @@ add("Continuous integration", "ok" if f["has_ci"] else "critical",
     f'{r["ci"]["workflows"]["total"]} workflow(s), {r["ci"]["runs"]["total"]} run(s)',
     "" if f["has_ci"] else "Add a GitHub Actions workflow (lint + build on PR)")
 sec = m.get("security") or {}
-dep_ok = sec.get("dependabot_security_updates") == "enabled"
-add("Dependency alerts", "ok" if dep_ok else "warn",
-    "Dependabot security updates " + (sec.get("dependabot_security_updates") or "unknown"),
-    "" if dep_ok else "Enable Dependabot alerts and security updates in Settings, Code security")
-pp_ok = sec.get("secret_scanning_push_protection") == "enabled" and sec.get("secret_scanning") == "enabled"
-add("Secret scanning", "ok" if pp_ok else "critical",
-    f'secret scanning {sec.get("secret_scanning", "unknown")}, push protection {sec.get("secret_scanning_push_protection", "unknown")}, non-provider patterns {sec.get("secret_scanning_non_provider_patterns", "unknown")}',
-    "" if pp_ok else "Enable secret scanning and push protection in Settings, Code security")
+if not sec:
+    # security_and_analysis is visible to repository admins only; a workflow token sees nothing here.
+    add("Dependency alerts", "info", "not readable with this token", "Check Settings, Code security yourself, or run the report with an owner token")
+    add("Secret scanning", "info", "not readable with this token", "Check Settings, Code security yourself, or run the report with an owner token")
+else:
+    dep_ok = sec.get("dependabot_security_updates") == "enabled"
+    add("Dependency alerts", "ok" if dep_ok else "warn",
+        "Dependabot security updates " + (sec.get("dependabot_security_updates") or "unknown"),
+        "" if dep_ok else "Enable Dependabot alerts and security updates in Settings, Code security")
+    pp_ok = sec.get("secret_scanning_push_protection") == "enabled" and sec.get("secret_scanning") == "enabled"
+    add("Secret scanning", "ok" if pp_ok else "critical",
+        f'secret scanning {sec.get("secret_scanning", "unknown")}, push protection {sec.get("secret_scanning_push_protection", "unknown")}, non-provider patterns {sec.get("secret_scanning_non_provider_patterns", "unknown")}',
+        "" if pp_ok else "Enable secret scanning and push protection in Settings, Code security")
 add("Commit velocity", "ok" if v["days_since_last_push"] <= 30 else "warn",
     f'{v["days_since_last_push"]} days since last push; {v["last_30d"]} commits in 30 days',
     "" if v["days_since_last_push"] <= 30 else "Repository is dormant: decide to resume, archive, or mark as prototype")

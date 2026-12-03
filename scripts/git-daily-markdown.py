@@ -119,12 +119,16 @@ wrong = wrong[:8] + agent_items[:3]
 watch = []
 if summary.get("days_since_last_push", 0) > 90:
     watch.append(f"The default branch has not moved for {summary['days_since_last_push']} days. GitHub disables scheduled workflows in a public repository after 60 days without activity; this report and the sentinel stop silently unless something lands.")
-if summary.get("clones_14d", 0) > 0 and summary.get("views_14d", 0) == 0:
+if (summary.get("clones_14d") or 0) > 0 and (summary.get("views_14d") or 0) == 0:
     watch.append(f"{summary['clones_14d']} clones from {summary.get('cloners_14d', 0)} sources in 14 days with zero page views: machines mirroring a public repository, not readers. Anything in the history is already copied.")
 if summary.get("prs_open", 0) > 0:
     watch.append(f"{summary['prs_open']} pull request(s) open. An unmerged PR is a decision not taken; review and merge, or close with a reason.")
 if summary.get("dirty_files_local", 0) or summary.get("stashes_local", 0):
     watch.append("The checkout that produced this report has uncommitted changes or stashes.")
+if summary.get("clones_14d") is None:
+    watch.append("Traffic (clones, views) is not readable with the token this run used; GitHub shows it under Insights, Traffic.")
+if not security:
+    watch.append("Secret scanning and Dependabot settings are not readable with this token, so the security score counts them as off; check Settings, Code security.")
 if summary.get("visibility") == "public" and settings.get("license") is None:
     watch.append("Public with no license: anyone may read, and the law, not you, decides what they may do with it.")
 if not watch:
