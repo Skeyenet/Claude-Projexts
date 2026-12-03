@@ -1,0 +1,69 @@
+name: Daily report
+
+# Zero-cost daily executive report: git + GitHub REST API, rendered to Markdown
+# by deterministic scripts. No model, no external service. Read it in the run's
+# Summary tab or download the "daily-report-<n>" artifact.
+on:
+  schedule:
+    - cron: "45 11 * * *"   # 05:45 America/Chicago in winter, 06:45 in summer
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/daily-report.yml"
+      - "scripts/git-daily-report.sh"
+      - "scripts/git-daily-datasets.py"
+      - "scripts/git-coach.py"
+      - "scripts/git-daily-markdown.py"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: daily-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: Collect, score, render
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Restore lesson and score history
+        uses: actions/cache/restore@v4
+        with:
+          path: .report-state
+          key: report-state-${{ github.run_id }}
+          restore-keys: report-state-
+
+      - name: Collect, score and render
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p out .report-state
+          scripts/git-daily-report.sh "$PWD" > out/report.json
+          python3 scripts/git-daily-datasets.py out/report.json out/datasets
+          python3 scripts/git-coach.py out/report.json . out/datasets
+          python3 scripts/git-daily-markdown.py out/datasets .report-state/state.json out/REPORT.md
+          cat out/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+          rm -f out/datasets/coach_brief.json
+          echo "score=$(jq -r '.overall_score' out/datasets/coaching.json 2>/dev/null || jq -r '.rows | length' out/datasets/coaching.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Save lesson and score history
+        if: github.event_name != 'pull_request'
+        uses: actions/cache/save@v4
+        with:
+          path: .report-state
+          key: report-state-${{ github.run_id }}
+
+      - name: Keep the report and datasets for 90 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-report-${{ github.run_number }}
+          path: out
+          retention-days: 90

@@ -13,6 +13,8 @@ Stillwater is a mobile-first React prototype (390px wide, single file) for a min
 | `scripts/git-daily-report.sh` | Collects repository facts from git and the GitHub API into one JSON report. |
 | `scripts/git-daily-datasets.py` | Turns that report into the datasets behind the daily dashboard. |
 | `scripts/git-coach.py` | Scores Git and Claude Code practice on a seven-dimension rubric and emits the coaching brief. |
+| `scripts/git-daily-markdown.py` | Renders the daily executive report as Markdown from those datasets; keeps the lesson sequence and score history. No model involved. |
+| `.github/workflows/daily-report.yml` | Daily at 05:45 Central: runs the three collector scripts and the renderer, writes the report to the run summary and keeps it as a 90-day artifact. |
 | `scripts/git-sentinel.py` | Hourly critical-only watch: history rewrites, protection or security features removed, secrets or sensitive files committed, unknown authors, parse failures. |
 | `.github/workflows/ci.yml` | On every push and pull request: secret scan, JSX parse check, script syntax check. |
 | `.github/workflows/sentinel.yml` | Hourly critical-only watch on the default branch: runs the sentinel, opens an issue labelled `sentinel-critical` per new finding, fails the run. |
@@ -28,7 +30,7 @@ npx -y esbuild stillwater.jsx --log-level=error > /dev/null && echo PARSE_OK
 
 ## Watching
 
-Two layers. Every push and pull request runs `ci.yml` (secret scan, parse check, script syntax). Every hour on the default branch, `sentinel.yml` runs `scripts/git-sentinel.py` against the previous hour's state and reports only what is critical: history rewrites, protection or ruleset removed, security features turned off, secrets or sensitive files, unknown authors, a default branch that no longer parses. A critical finding opens one issue and fails the run; a quiet run writes a job summary and nothing else. The daily report runs the same script with the owner's access, which also sees security settings the workflow token cannot.
+Three layers, all inside GitHub and all free on a public repository. Every push and pull request runs `ci.yml` (secret scan, parse check, script syntax). Every hour on the default branch, `sentinel.yml` runs `scripts/git-sentinel.py` against the previous hour's state and reports only what is critical: history rewrites, protection or ruleset removed, security features turned off, secrets or sensitive files, unknown authors, a default branch that no longer parses. A critical finding opens one issue and fails the run; a quiet run writes a job summary and nothing else. Every morning, `daily-report.yml` collects repository facts, scores them on the seven-dimension rubric in `scripts/git-coach.py`, picks the next lesson from the curriculum and renders the executive report; read it under Actions, Daily report, latest run, Summary. Scheduled workflows run only from the default branch, and GitHub pauses them after 60 days without repository activity.
 
 ## Working rules
 
