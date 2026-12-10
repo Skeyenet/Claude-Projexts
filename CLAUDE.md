@@ -102,3 +102,8 @@ When making changes to `stillwater.jsx`:
 5. Develop on a `claude/<topic>` branch, push with `git push -u origin <branch>`, and open a pull request; never push to `main`
 6. Before pushing: `npx esbuild stillwater.jsx --loader:.jsx=jsx --log-level=error >/dev/null`, `python3 -m py_compile scripts/*.py`, `bash -n scripts/*.sh`
 7. Commit subjects imperative and under 72 characters; one concern per commit, under 400 changed lines
+
+## Communication (standing preference)
+
+End every reply with a one-line token meter, e.g. `⟂ tokens: ~42k this turn · 14.8M left in session`. Figures come from
+the session's reported budget; label them as estimates. This applies to every message, including short ones.
