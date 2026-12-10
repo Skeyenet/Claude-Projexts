@@ -1,15 +1,19 @@
 name: Sentinel
 
-# Hourly critical-only watch for this repository.
-# Runs scripts/git-sentinel.py against the previous run's state (kept in the
-# Actions cache), opens one issue per new critical finding (label
-# sentinel-critical) and fails the run so GitHub notifies the owner. Quiet runs
-# leave nothing but a job summary. Scheduled workflows run only from the default
-# branch, so this is dormant until the file is on main.
+# Critical-only watch for this repository.
+# Event-driven: every push to the default branch runs it at once. Scheduled:
+# every 6 hours as a floor for changes no push produces (ruleset removed,
+# visibility flipped, security feature switched off). GitHub throttles cron on
+# public repositories, so the schedule is a floor, not a clock. Runs
+# scripts/git-sentinel.py against the previous run's state (kept in the Actions
+# cache), opens one issue per new critical finding (label sentinel-critical) and
+# fails the run so GitHub notifies the owner. Quiet runs leave only a job summary.
 
 on:
+  push:
+    branches: [main]
   schedule:
-    - cron: "17 * * * *"
+    - cron: "17 */6 * * *"
   workflow_dispatch:
 
 permissions:
