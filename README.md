@@ -14,10 +14,10 @@ Stillwater is a mobile-first React prototype (390px wide, single file) for a min
 | `scripts/git-daily-datasets.py` | Turns that report into the datasets behind the daily dashboard. |
 | `scripts/git-coach.py` | Scores Git and Claude Code practice on a seven-dimension rubric and emits the coaching brief. |
 | `scripts/git-daily-markdown.py` | Renders the daily executive report as Markdown from those datasets; keeps the lesson sequence and score history. No model involved. |
-| `.github/workflows/daily-report.yml` | Daily at 05:45 Central: runs the three collector scripts and the renderer, writes the report to the run summary and keeps it as a 90-day artifact. |
-| `scripts/git-sentinel.py` | Hourly critical-only watch: history rewrites, protection or security features removed, secrets or sensitive files committed, unknown authors, parse failures. |
+| `.github/workflows/daily-report.yml` | After every merge to `main` and weekly on Monday: runs the three collector scripts and the renderer, writes the report to the run summary and keeps it as a 90-day artifact. |
+| `scripts/git-sentinel.py` | Critical-only watch: history rewrites, protection or security features removed, secrets or sensitive files committed, unknown authors, parse failures. |
 | `.github/workflows/ci.yml` | On every push and pull request: secret scan, JSX parse check, script syntax check. |
-| `.github/workflows/sentinel.yml` | Hourly critical-only watch on the default branch: runs the sentinel, opens an issue labelled `sentinel-critical` per new finding, fails the run. |
+| `.github/workflows/sentinel.yml` | On every push to `main` and every 6 hours: runs the sentinel, opens an issue labelled `sentinel-critical` per new finding, fails the run. |
 | `scripts/sentinel-alert.sh` | Issue-opening step used by the sentinel workflow. Withholds details for secret findings because the repository is public. |
 
 ## Run it
@@ -30,7 +30,7 @@ npx -y esbuild stillwater.jsx --log-level=error > /dev/null && echo PARSE_OK
 
 ## Watching
 
-Three layers, all inside GitHub and all free on a public repository. Every push and pull request runs `ci.yml` (secret scan, parse check, script syntax). Every hour on the default branch, `sentinel.yml` runs `scripts/git-sentinel.py` against the previous hour's state and reports only what is critical: history rewrites, protection or ruleset removed, security features turned off, secrets or sensitive files, unknown authors, a default branch that no longer parses. A critical finding opens one issue and fails the run; a quiet run writes a job summary and nothing else. Every morning, `daily-report.yml` collects repository facts, scores them on the seven-dimension rubric in `scripts/git-coach.py`, picks the next lesson from the curriculum and renders the executive report; read it under Actions, Daily report, latest run, Summary. Scheduled workflows run only from the default branch, and GitHub pauses them after 60 days without repository activity.
+Three layers, all inside GitHub and all free on a public repository. Every push and pull request runs `ci.yml` (secret scan, parse check, script syntax). On every push to `main`, and every 6 hours as a floor, `sentinel.yml` runs `scripts/git-sentinel.py` against the previous run's state and reports only what is critical: history rewrites, protection or ruleset removed, security features turned off, secrets or sensitive files, unknown authors, a default branch that no longer parses. A critical finding opens one issue and fails the run; a quiet run writes a job summary and nothing else. After every merge to `main`, and on Monday mornings, `daily-report.yml` collects repository facts, scores them on the seven-dimension rubric in `scripts/git-coach.py`, picks the next lesson from the curriculum and renders the executive report; read it under Actions, Repo report, latest run, Summary. Scheduled workflows run only from the default branch; GitHub throttles them on public repositories (expect hours of delay) and pauses them after 60 days without repository activity. Dependabot keeps the workflow actions current with a weekly PR, which also resets that clock.
 
 ## Working rules
 
@@ -42,6 +42,10 @@ Three layers, all inside GitHub and all free on a public repository. Every push 
 
 `stillwater.jsx` was generated with Claude and uploaded through the GitHub web uploader on 2026-03-12 (commit af0be7f). The originating conversation or artifact link was not recorded; add it here if it is still available.
 
+## Changes
+
+`CHANGELOG.md` lists what changed per version. Every PR that changes behaviour adds a line under Unreleased; a release moves that block under a version heading and tags it.
+
 ## License
 
-No license has been chosen yet. On GitHub that means all rights reserved by default: others may view and fork but not reuse. Pick one deliberately (MIT if reuse is welcome) and replace this paragraph.
+MIT. See `LICENSE`.

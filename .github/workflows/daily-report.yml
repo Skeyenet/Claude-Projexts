@@ -1,11 +1,15 @@
-name: Daily report
+name: Repo report
 
-# Zero-cost daily executive report: git + GitHub REST API, rendered to Markdown
-# by deterministic scripts. No model, no external service. Read it in the run's
-# Summary tab or download the "daily-report-<n>" artifact.
+# Zero-cost executive report: git + GitHub REST API, rendered to Markdown by
+# deterministic scripts. No model, no external service. Runs after every merge
+# to the default branch (so the score reflects the change that just landed) and
+# weekly on Monday as a heartbeat. Read it in the run's Summary tab or download
+# the "repo-report-<n>" artifact.
 on:
+  push:
+    branches: [main]
   schedule:
-    - cron: "45 11 * * *"   # 05:45 America/Chicago in winter, 06:45 in summer
+    - cron: "45 11 * * 1"   # Mondays 05:45 America/Chicago in winter, 06:45 in summer
   workflow_dispatch:
   pull_request:
     paths:
@@ -64,6 +68,6 @@ jobs:
       - name: Keep the report and datasets for 90 days
         uses: actions/upload-artifact@v4
         with:
-          name: daily-report-${{ github.run_number }}
+          name: repo-report-${{ github.run_number }}
           path: out
           retention-days: 90
