@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hourly critical-event sentinel for a GitHub repository.
+"""Critical-event sentinel for a GitHub repository.
 
 Compares the repository's current state with the state saved by the previous
 run and reports ONLY what is critical (security or function), plus warnings

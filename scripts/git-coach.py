@@ -141,7 +141,8 @@ if os.path.exists(claude_md):
     if re.search(r"\bmaster\b", txt) and "master" not in remote_branches: stale_refs.append("master")
     if stale_refs: cc_ev.append("stale branch references in CLAUDE.md: " + ", ".join(stale_refs))
     else: cc += 20
-    if re.search(r"(?i)(npm|pnpm|yarn|vite|npx|pytest|make|how to run|## (build|run|test))", txt) and not re.search(r"(?i)no build config", txt): cc += 10
+    # a command in a fenced block or a "Before pushing" step counts; prose saying there is no build config does not disqualify it
+    if re.search(r"(?m)^\s*(?:\d+\.\s*)?(?:Before pushing:?\s*)?`?(?:npx|npm|pnpm|yarn|vite|pytest|make|python3 -m|bash -n)\b", txt) or re.search(r"```(?:bash|sh)\n", txt): cc += 10
     else: cc_ev.append("CLAUDE.md gives no build, run or test command")
 else:
     cc_ev.append("CLAUDE.md missing")

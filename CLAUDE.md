@@ -102,6 +102,12 @@ When making changes to `stillwater.jsx`:
 5. Develop on a `claude/<topic>` branch, push with `git push -u origin <branch>`, and open a pull request; never push to `main`
 6. Before pushing: `npx esbuild stillwater.jsx --loader:.jsx=jsx --log-level=error >/dev/null`, `python3 -m py_compile scripts/*.py`, `bash -n scripts/*.sh`
 7. Commit subjects imperative and under 72 characters; one concern per commit, under 400 changed lines
+8. Any PR that changes behaviour adds a line under Unreleased in `CHANGELOG.md`; a release moves that block under a version heading and tags it
+9. `.claude/settings.json` runs a PreToolUse hook that blocks pushes to `main`, force-pushes and remote deletions; do not work around it
+
+## Monitoring
+
+All inside GitHub Actions, free on a public repository, no model involved. CI runs on every push and PR. The sentinel runs on every push to `main` and every 6 hours, opening an issue labelled `sentinel-critical` only for critical findings. The repo report runs after every merge to `main` and weekly on Monday. GitHub throttles cron on public repositories, so scheduled runs land hours late; the push triggers are the real-time layer.
 
 ## Communication (standing preference)
 

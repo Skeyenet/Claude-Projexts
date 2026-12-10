@@ -28,7 +28,7 @@ fi
 
 # The label is created once; a 422 on later runs is expected and ignored.
 api -X POST "repos/$repo/labels" -f name="$label" -f color="B60205" \
-  -f description="Critical finding raised by the hourly sentinel" >/dev/null 2>&1 || true
+  -f description="Critical finding raised by the sentinel" >/dev/null 2>&1 || true
 
 open_titles="$(api "repos/$repo/issues?labels=$label&state=open&per_page=100" --jq '[.[].title] | join("\n")')"
 checked_at="$(jq -r .checked_at "$result")"
@@ -51,7 +51,7 @@ while IFS= read -r f; do
       evidence="$(jq -r '.evidence // "-"' <<<"$f")" ;;
   esac
   body="$(jq -rn --arg at "$checked_at" --arg d "$detail" --arg ev "$evidence" --arg run "$run_url" \
-    '"**Severity:** critical\n**Detected:** \($at)\n\n\($d)\n\n**Evidence:** `\($ev)`\n\n_Raised by the hourly sentinel ([run](\($run))). Close this issue once the condition is fixed. The sentinel does not reopen it; a later finding with the same code opens a new issue only while none is open._"')"
+    '"**Severity:** critical\n**Detected:** \($at)\n\n\($d)\n\n**Evidence:** `\($ev)`\n\n_Raised by the sentinel ([run](\($run))). Close this issue once the condition is fixed. The sentinel does not reopen it; a later finding with the same code opens a new issue only while none is open._"')"
   if [ "${DRY_RUN:-0}" = "1" ]; then printf 'DRY: title=%s\nDRY: body=%s\n' "$title" "$body" >&2; fi
   api -X POST "repos/$repo/issues" -f title="$title" -f body="$body" -f "labels[]=$label" --jq '.html_url' \
     || echo "failed to open an issue for $code" >&2

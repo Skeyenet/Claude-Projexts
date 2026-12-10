@@ -97,8 +97,7 @@ for g in ev.get("claude_code_setup_gaps", []) or []:
     wrong.append(("medium", f"Claude Code setup: {esc(g)}", "every session reads these files and follows them literally", "Fix the referenced file on a branch and merge it through a PR"))
 if security.get("dependabot_security_updates") == "disabled":
     wrong.append(("medium", "Dependabot security updates are off", "the repository has no automatic fix path for vulnerable dependencies", "Settings, Code security: enable Dependabot alerts and security updates"))
-if security.get("secret_scanning_non_provider_patterns") == "disabled":
-    wrong.append(("low", "Secret scanning covers provider tokens only", "generic passwords and keys are not caught", "Settings, Code security: enable non-provider patterns and validity checks"))
+# non-provider secret patterns: GitHub does not expose the toggle on every plan, so this is information, not a fault
 if settings and settings.get("license") is None:
     wrong.append(("low", "No license file", "a public repository without a license is all-rights-reserved by default but reads as ambiguous", "Add a LICENSE through a PR, or make the repository private"))
 if settings and not settings.get("description"):

@@ -1,0 +1,11 @@
+# Keep the GitHub Actions used by the workflows current. One PR per update,
+# Mondays, so the review habit gets exercised and the 60-day schedule pause
+# clock resets with real activity.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
