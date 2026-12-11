@@ -136,7 +136,7 @@ cc = 0; cc_ev = []
 if os.path.exists(claude_md):
     cc += 30; txt = open(claude_md).read()
     remote_branches = {b["name"] for b in R["branches"]["remote"]}
-    refs = set(re.findall(r"`?((?:claude|feature|fix)/[A-Za-z0-9._-]+)`?", txt))
+    refs = set(re.findall(r"(?<![.\w/])((?:claude|feature|fix)/[A-Za-z0-9._-]+)", txt))  # a leading dot or slash means a path such as .claude/settings.json, not a branch
     stale_refs = sorted(r for r in refs if r not in remote_branches or r in {s.replace("origin/", "") for s in stale})
     if re.search(r"\bmaster\b", txt) and "master" not in remote_branches: stale_refs.append("master")
     if stale_refs: cc_ev.append("stale branch references in CLAUDE.md: " + ", ".join(stale_refs))
