@@ -108,3 +108,8 @@ When making changes to `stillwater.jsx`:
 ## Monitoring
 
 All inside GitHub Actions, free on a public repository, no model involved. CI runs on every push and PR. The sentinel runs on every push to `main` and every 6 hours, opening an issue labelled `sentinel-critical` only for critical findings. The repo report runs after every merge to `main` and weekly on Monday. GitHub throttles cron on public repositories, so scheduled runs land hours late; the push triggers are the real-time layer.
+
+## Communication (standing preference)
+
+End every reply with a one-line token meter, e.g. `⟂ tokens: ~42k this turn · 14.8M left in session`. Figures come from
+the session's reported budget; label them as estimates. This applies to every message, including short ones.

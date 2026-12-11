@@ -13,6 +13,7 @@ All notable changes to this repository. Format follows [Keep a Changelog](https:
 ### Added
 - Dependabot updates for GitHub Actions, weekly.
 - This changelog.
+- CLAUDE.md Communication rule: every reply ends with a one-line token meter.
 
 ## [0.1.0] - 2026-12-03
 
