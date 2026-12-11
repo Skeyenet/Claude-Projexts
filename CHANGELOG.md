@@ -14,6 +14,7 @@ All notable changes to this repository. Format follows [Keep a Changelog](https:
 - Claude Code permissions allow/deny list, a PostToolUse hook that syntax-checks edited files, and `/preflight` and `/report` commands.
 - Dependabot updates for GitHub Actions, weekly.
 - This changelog.
+- CLAUDE.md Communication rule: every reply ends with a one-line token meter.
 
 ## [0.1.0] - 2026-12-03
 
