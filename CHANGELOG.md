@@ -11,6 +11,7 @@ All notable changes to this repository. Format follows [Keep a Changelog](https:
 - Daily report no longer flags a missing build command when CLAUDE.md lists one, and no longer warns about the non-provider secret-pattern toggle.
 
 ### Added
+- Claude Code permissions allow/deny list, a PostToolUse hook that syntax-checks edited files, and `/preflight` and `/report` commands.
 - Dependabot updates for GitHub Actions, weekly.
 - This changelog.
 - CLAUDE.md Communication rule: every reply ends with a one-line token meter.

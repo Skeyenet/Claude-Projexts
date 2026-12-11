@@ -8,8 +8,18 @@ This repo contains **Stillwater**, a React mobile-first UI prototype for a mindf
 
 ```
 Claude-Projexts/
-├── stillwater.jsx   # Complete React app (single file, ~1300 lines)
-└── README.md        # Minimal placeholder
+├── stillwater.jsx            # Complete React app (single file, ~1300 lines)
+├── CLAUDE.md                 # This file
+├── README.md                 # Layout, how to run, how the repo is watched
+├── CHANGELOG.md              # Keep a Changelog; Unreleased block per PR
+├── LICENSE                   # MIT
+├── scripts/                  # Report, coach and sentinel scripts (no model, git + GitHub API only)
+├── .github/workflows/        # ci.yml (every push), sentinel.yml, daily-report.yml (Repo report)
+├── .github/dependabot.yml    # Weekly updates for the workflow actions
+└── .claude/
+    ├── settings.json         # Permissions allow/deny and hooks, shared by every session
+    ├── hooks/                # block-push-main.py (PreToolUse), check-edited-file.sh (PostToolUse)
+    └── commands/             # /preflight, /report
 ```
 
 ## What Stillwater Is
@@ -103,7 +113,8 @@ When making changes to `stillwater.jsx`:
 6. Before pushing: `npx esbuild stillwater.jsx --loader:.jsx=jsx --log-level=error >/dev/null`, `python3 -m py_compile scripts/*.py`, `bash -n scripts/*.sh`
 7. Commit subjects imperative and under 72 characters; one concern per commit, under 400 changed lines
 8. Any PR that changes behaviour adds a line under Unreleased in `CHANGELOG.md`; a release moves that block under a version heading and tags it
-9. `.claude/settings.json` runs a PreToolUse hook that blocks pushes to `main`, force-pushes and remote deletions; do not work around it
+9. `.claude/settings.json` runs a PreToolUse hook that blocks pushes to `main`, force-pushes and remote deletions, and a PostToolUse hook that syntax-checks every edited file; do not work around either
+10. Run `/preflight` before pushing and `/report` to score the repo locally
 
 ## Monitoring
 
