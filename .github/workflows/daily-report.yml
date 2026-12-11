@@ -38,7 +38,7 @@ jobs:
           fetch-depth: 0
 
       - name: Restore lesson and score history
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .report-state
           key: report-state-${{ github.run_id }}
@@ -60,7 +60,7 @@ jobs:
 
       - name: Save lesson and score history
         if: github.event_name != 'pull_request'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .report-state
           key: report-state-${{ github.run_id }}

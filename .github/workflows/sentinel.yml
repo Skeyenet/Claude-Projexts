@@ -43,7 +43,7 @@ jobs:
         run: npm install -g esbuild@0.25
 
       - name: Restore the previous run's state
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .sentinel-state
           key: sentinel-state-${{ github.run_id }}
@@ -70,7 +70,7 @@ jobs:
 
       - name: Save state for the next run
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .sentinel-state
           key: sentinel-state-${{ github.run_id }}
