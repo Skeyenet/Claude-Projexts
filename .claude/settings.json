@@ -1,14 +1,28 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(git status*)", "Bash(git log*)", "Bash(git diff*)", "Bash(git show*)", "Bash(git branch*)", "Bash(git fetch*)",
+      "Bash(gh api -X GET*)", "Bash(gh api repos/*)",
+      "Bash(python3 -m py_compile*)", "Bash(bash -n *)", "Bash(npx -y esbuild*)", "Bash(npx esbuild*)",
+      "Bash(scripts/git-daily-report.sh*)", "Bash(python3 scripts/git-*)"
+    ],
+    "deny": [
+      "Bash(rm -rf *)", "Bash(git push --force*)", "Bash(git push -f*)", "Bash(git reset --hard*)",
+      "Bash(curl * | sh*)", "Bash(curl * | bash*)",
+      "Read(.env*)", "Read(*.pem)", "Read(*.key)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
         "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/block-push-main.py"
-          }
-        ]
+        "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/block-push-main.py" }]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/check-edited-file.sh" }]
       }
     ]
   }
