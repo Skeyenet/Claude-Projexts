@@ -5,6 +5,7 @@ All notable changes to this repository. Format follows [Keep a Changelog](https:
 ## [Unreleased]
 
 ### Changed
+- Scorer no longer reads the path `.claude/settings.json` as a stale branch reference in CLAUDE.md.
 - Sentinel runs on every push to `main` and every 6 hours instead of an hourly cron that GitHub throttled to roughly three runs a day.
 - Repo report runs after every merge to `main` and weekly on Monday instead of daily.
 - Daily report no longer flags a missing build command when CLAUDE.md lists one, and no longer warns about the non-provider secret-pattern toggle.
