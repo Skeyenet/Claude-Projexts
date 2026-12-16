@@ -228,6 +228,10 @@ for sha in new_commits:
     email, name, parents, subject = out.rstrip("\n").split("\x1f")
     is_merge = len(parents.split()) > 1
     on_default = sha in default_reach
+    # GitHub's own bots (dependabot[bot], github-actions[bot]) author commits from a fixed noreply address; they are not unknown humans
+    github_bot = re.fullmatch(r"\d+\+[\w.-]+\[bot\]@users\.noreply\.github\.com", email) is not None
+    if github_bot:
+        known_authors.add(email)
     if email not in known_authors and f"{sha}:AUTHOR" not in alerted:
         bucket = critical if on_default else warnings
         finding(bucket, "UNKNOWN_AUTHOR", f"Commit by unknown author {name}" + (" on the default branch" if on_default else ""),
